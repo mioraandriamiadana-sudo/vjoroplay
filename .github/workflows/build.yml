@@ -23,6 +23,8 @@ jobs:
 
       - name: Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''   # default is "tools platform-tools"; "tools" no longer exists and breaks the step
 
       - name: Accept licenses and install SDK packages
         run: |
