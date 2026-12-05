@@ -24,8 +24,10 @@ jobs:
       - name: Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install SDK platform and build-tools
-        run: sdkmanager "platforms;android-33" "build-tools;33.0.2"
+      - name: Accept licenses and install SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          yes | sdkmanager "platforms;android-33" "build-tools;33.0.2" > /dev/null
 
       # No gradlew in the project: install Gradle 7.6.4 (required by AGP 7.4.2)
       - name: Gradle
