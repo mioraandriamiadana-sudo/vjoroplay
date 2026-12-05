@@ -37,12 +37,36 @@ jobs:
         with:
           gradle-version: 7.6.4
 
+      # Source = a .tgz stored in the repo (newest by version if several).
+      # If there is no .tgz, the repo itself is used.
+      - name: Extract source archive and locate project
+        id: proj
+        run: |
+          tgz=$(find . -maxdepth 3 \( -iname '*.tgz' -o -iname '*.tar.gz' \) -not -path './.git/*' -print0 | sort -zV | tail -zn1 | tr -d '\0')
+          if [ -n "$tgz" ]; then
+            echo "Archive: $tgz"
+            mkdir -p "$RUNNER_TEMP/src"
+            tar -xzf "$tgz" -C "$RUNNER_TEMP/src"
+            root="$RUNNER_TEMP/src"
+          else
+            echo "No archive found, using the repository content"
+            root="."
+          fi
+          f=$(find "$root" -maxdepth 3 -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then
+            echo "settings.gradle not found. Content:"; find "$root" -maxdepth 3 | head -50
+            exit 1
+          fi
+          dir=$(cd "$(dirname "$f")" && pwd)
+          echo "Project directory: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle -p "${{ steps.proj.outputs.dir }}" assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: VJORO-player-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
